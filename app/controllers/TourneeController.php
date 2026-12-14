@@ -62,26 +62,60 @@ class TourneeController extends Controller
     }
 
     // ---------- Saisie d'une tournée
-    public function formTournee(?string $erreur = null): void
+    public function formTournee(?string $erreur = null, array $valeurs = []): void
     {
         $this->afficher('form_tournee', 'Nouvelle tournée', [
             'affectations' => $this->model->affectations(),
             'trajets'      => $this->model->trajets(),
             'erreur'       => $erreur,
+            'valeurs'      => $valeurs,
         ]);
     }
 
     public function ajouterTournee(): void
     {
         $d = Flight::request()->data;
-        // Le champ HTML datetime-local donne "2026-12-01T08:00" : on remplace le T
-        $debut = str_replace('T', ' ', $d['date_debut']);
-        $fin   = str_replace('T', ' ', $d['date_fin']);
+        $valeurs = [];
+        foreach (['affectation_id', 'trajet_id', 'date_debut', 'date_fin', 'recette', 'carburant'] as $champ) {
+            $valeur = $d[$champ] ?? '';
+            $valeurs[$champ] = \is_scalar($valeur) ? (string) $valeur : '';
+        }
 
-        $erreur = $this->model->ajouterTournee((int) $d['affectation_id'], (int) $d['trajet_id'],
-                                               $debut, $fin, (float) $d['recette'], (float) $d['carburant']);
+        $affectationBrute = $d['affectation_id'] ?? null;
+        $trajetBrut = $d['trajet_id'] ?? null;
+        $affectationId = \is_scalar($affectationBrute) ? filter_var($affectationBrute, FILTER_VALIDATE_INT) : false;
+        $trajetId = \is_scalar($trajetBrut) ? filter_var($trajetBrut, FILTER_VALIDATE_INT) : false;
+        $recette = $d['recette'] ?? null;
+        $carburant = $d['carburant'] ?? null;
+        $debutBrut = $d['date_debut'] ?? null;
+        $finBrut = $d['date_fin'] ?? null;
+
+        if (
+            $affectationId === false || $affectationId < 1 ||
+            $trajetId === false || $trajetId < 1 ||
+            !\is_string($debutBrut) || !\is_string($finBrut) ||
+            !\is_scalar($recette) || !\is_numeric($recette) ||
+            !\is_finite((float) $recette) || (float) $recette < 0 ||
+            !\is_scalar($carburant) || !\is_numeric($carburant) ||
+            !\is_finite((float) $carburant) || (float) $carburant < 0
+        ) {
+            $this->formTournee('Renseignez une affectation, un trajet, des dates valides et des montants positifs ou nuls.', $valeurs);
+            return;
+        }
+
+        // Le champ datetime-local transmet une valeur telle que 2026-12-01T08:00.
+        $debut = str_replace('T', ' ', $debutBrut);
+        $fin = str_replace('T', ' ', $finBrut);
+        $erreur = $this->model->ajouterTournee(
+            $affectationId,
+            $trajetId,
+            $debut,
+            $fin,
+            (float) $recette,
+            (float) $carburant
+        );
         if ($erreur) {
-            $this->formTournee($erreur);
+            $this->formTournee($erreur, $valeurs);
             return;
         }
         Flight::redirect('/journalier');

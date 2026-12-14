@@ -134,16 +134,40 @@ class TourneeModel
     {
         $db = Flight::db();
 
-        if ($fin <= $debut) {
+        if ($affectationId < 1 || $trajetId < 1) {
+            return "L'affectation et le trajet doivent être sélectionnés.";
+        }
+        if (!\is_finite($recette) || !\is_finite($carburant) || $recette < 0 || $carburant < 0) {
+            return "La recette et le carburant doivent être des montants positifs ou nuls.";
+        }
+
+        $debutDateTime = \DateTimeImmutable::createFromFormat('!Y-m-d H:i', $debut);
+        $finDateTime = \DateTimeImmutable::createFromFormat('!Y-m-d H:i', $fin);
+        if (
+            !$debutDateTime || $debutDateTime->format('Y-m-d H:i') !== $debut ||
+            !$finDateTime || $finDateTime->format('Y-m-d H:i') !== $fin
+        ) {
+            return "Les dates et heures de début et de fin sont invalides.";
+        }
+        if ($finDateTime <= $debutDateTime) {
             return "La fin doit être après le début.";
         }
 
-        // La tournée doit se passer le jour de l'affectation
+        // Une tournée reste liée à la même moto et au même livreur pendant toute sa durée.
         $stmt = $db->prepare("SELECT date_jour FROM affectation WHERE id = ?");
         $stmt->execute([$affectationId]);
         $jour = $stmt->fetchColumn();
-        if (substr($debut, 0, 10) !== $jour) {
-            return "La tournée doit commencer le jour de l'affectation ($jour).";
+        if ($jour === false) {
+            return "L'affectation sélectionnée n'existe pas.";
+        }
+        if ($debutDateTime->format('Y-m-d') !== $jour || $finDateTime->format('Y-m-d') !== $jour) {
+            return "La tournée doit commencer et finir le jour de l'affectation ($jour).";
+        }
+
+        $stmt = $db->prepare("SELECT COUNT(*) FROM trajet WHERE id = ?");
+        $stmt->execute([$trajetId]);
+        if ((int) $stmt->fetchColumn() === 0) {
+            return "Le trajet sélectionné n'existe pas.";
         }
 
         // Pas deux tournées en même temps pour la même moto / le même livreur

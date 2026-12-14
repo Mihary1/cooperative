@@ -25,7 +25,7 @@ class PanneModel
         return null;
     }
 
-    // Motos disponibles = motos sans panne qui couvre la date
+   
     public function disponibles(string $date): array
     {
         $stmt = Flight::db()->prepare(
@@ -41,20 +41,19 @@ class PanneModel
         return $stmt->fetchAll();
     }
 
-    // Taux de pannes par mois, base 25 jours de travail par mois
     public function tauxParMois(): array
     {
         return Flight::db()->query(
-            "WITH RECURSIVE jours_panne(moto_id, jour, fin) AS (
-                 SELECT moto_id, date_debut, date_fin FROM panne      -- 1er jour
+            "WITH RECURSIVE jours_panne (moto_id, jour, fin) AS (
+                 SELECT moto_id, date_debut, date_fin FROM panne      
                  UNION ALL
-                 SELECT moto_id, date(jour, '+1 day'), fin            -- jour suivant
+                 SELECT moto_id, DATE_ADD(jour, INTERVAL 1 DAY), fin  
                  FROM jours_panne WHERE jour < fin
              )
              SELECT m.immatriculation,
-                    strftime('%Y-%m', jp.jour) AS mois,
+                    DATE_FORMAT(jp.jour, '%Y-%m') AS mois,
                     COUNT(DISTINCT jp.jour)    AS jours_panne,
-                    ROUND(MIN(COUNT(DISTINCT jp.jour), 25) * 100.0 / 25, 2) AS taux
+                    ROUND(LEAST(COUNT(DISTINCT jp.jour), 25) * 100.0 / 25, 2) AS taux
              FROM jours_panne jp
              JOIN moto m ON m.id = jp.moto_id
              GROUP BY m.id, mois

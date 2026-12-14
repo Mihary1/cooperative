@@ -1,17 +1,31 @@
 <?php
 // =====================================================================
-//  Configuration : base SQLite + dossier des vues
+//  Configuration : base MySQL + dossier des vues
 // =====================================================================
 
-// Chemin du fichier SQLite
-define('DB_PATH', __DIR__ . '/../../database/livraison.db');
+$dbHost = getenv('DB_HOST') ?: '127.0.0.1';
+$dbPort = getenv('DB_PORT') ?: '3306';
+$dbName = getenv('DB_NAME') ?: 'cooperative';
+$dbUser = getenv('DB_USER');
+$dbPassword = getenv('DB_PASSWORD');
 
-// On "enregistre" la connexion PDO dans Flight.
-// Ensuite, partout dans le code : Flight::db() renvoie le même objet PDO.
-Flight::register('db', PDO::class, ['sqlite:' . DB_PATH], function (PDO $db) {
+if ($dbUser === false || $dbUser === '') {
+    throw new RuntimeException('Configurez la variable DB_USER pour connecter MySQL.');
+}
+if ($dbPassword === false) {
+    throw new RuntimeException('Configurez DB_PASSWORD; utilisez une valeur vide si le compte MySQL n’a pas de mot de passe.');
+}
+
+$dsn = sprintf(
+    'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
+    $dbHost,
+    $dbPort,
+    $dbName
+);
+
+Flight::register('db', PDO::class, [$dsn, $dbUser, $dbPassword], function (PDO $db) {
     $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);      // erreurs = exceptions
     $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC); // résultats en tableaux
-    $db->exec('PRAGMA foreign_keys = ON');                             // clés étrangères actives
 });
 
 // Où se trouvent les fichiers de vue (.php)

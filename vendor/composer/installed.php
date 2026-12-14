@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'tp/livraison-moto',
-        'pretty_version' => '1.0.0+no-version-set',
-        'version' => '1.0.0.0',
-        'reference' => null,
+        'pretty_version' => 'dev-main',
+        'version' => 'dev-main',
+        'reference' => '9acca16a85bcdedde3a30dedf599654eb4d7f906',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -26,9 +26,9 @@
             ),
         ),
         'tp/livraison-moto' => array(
-            'pretty_version' => '1.0.0+no-version-set',
-            'version' => '1.0.0.0',
-            'reference' => null,
+            'pretty_version' => 'dev-main',
+            'version' => 'dev-main',
+            'reference' => '9acca16a85bcdedde3a30dedf599654eb4d7f906',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
