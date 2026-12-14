@@ -1,0 +1,11 @@
+{
+    "name": "tp/livraison-moto",
+    "description": "TP coopérative de livraison à moto - Flight PHP MVC + SQLite",
+    "require": {
+        "php": ">=8.0",
+        "flightphp/core": "^3.0"
+    },
+    "autoload": {
+        "psr-4": { "app\\": "app/" }
+    }
+}
